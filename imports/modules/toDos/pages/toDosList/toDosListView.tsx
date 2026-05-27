@@ -1,0 +1,68 @@
+import React, { useContext } from 'react';
+import Typography from '@mui/material/Typography';
+import Box from '@mui/material/Box';
+import CircularProgress from '@mui/material/CircularProgress';
+import { SysFab } from '/imports/ui/components/sysFab/sysFab';
+import { ToDosListControllerContext } from './toDosListController';
+import { useNavigate } from 'react-router-dom';
+import { ComplexTable } from '/imports/ui/components/ComplexTable/ComplexTable';
+import ToDosListStyles from './toDosListStyles';
+import SysTextField from '/imports/ui/components/sysFormFields/sysTextField/sysTextField';
+import SysIcon from '/imports/ui/components/sysIcon/sysIcon';
+
+const ToDosListView = () => {
+	const controller = useContext(ToDosListControllerContext);
+	const navigate = useNavigate();
+
+	const { Container, LoadingContainer, SearchContainer } = ToDosListStyles;
+
+	return (
+		<Container>
+			<Typography variant="h5">Lista de Tarefas</Typography>
+
+			<SearchContainer>
+				<SysTextField
+					name="search"
+					placeholder="Pesquisar por descrição"
+					onChange={controller.onChangeTextField}
+					startAdornment={<SysIcon name={'search'} />}
+				/>
+			</SearchContainer>
+
+			{controller.loading ? (
+				<LoadingContainer>
+					<CircularProgress />
+					<Typography variant="body1">Aguarde, carregando informações...</Typography>
+				</LoadingContainer>
+			) : (
+				<Box sx={{ width: '100%' }}>
+					<ComplexTable
+						data={controller.toDosList}
+						schema={controller.schema}
+						searchPlaceholder={'Pesquisar tarefa'}
+						onRowClick={(row: any) => controller.onViewButtonClick(row.row || row)}
+						onEdit={(row: any) => controller.onEditButtonClick(row.row || row)}
+						onDelete={(row: any) => controller.onDeleteButtonClick(row.row || row)}
+						actions={[
+							{
+								icon: <SysIcon name={'checkCircle'} />,
+								label: 'Alterar Status',
+								onClick: (row: any) => controller.onToggleStatusClick(row.row || row)
+							}
+						]}
+					/>
+				</Box>
+			)}
+
+			<SysFab
+				variant="extended"
+				text="Adicionar"
+				startIcon={<SysIcon name={'add'} />}
+				fixed={true}
+				onClick={controller.onAddButtonClick}
+			/>
+		</Container>
+	);
+};
+
+export default ToDosListView;
