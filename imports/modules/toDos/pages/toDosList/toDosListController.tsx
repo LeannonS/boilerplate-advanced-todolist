@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useContext } from 'react';
+import React, { useCallback, useMemo, useContext, useState } from 'react';
 import ToDosListView from './toDosListView';
 import { nanoid } from 'nanoid';
 import { useNavigate } from 'react-router-dom';
@@ -23,6 +23,8 @@ interface IToDosListControllerContext {
 	onToggleStatusClick: (todo: IToDos) => void;
 	onViewButtonClick: (row: any) => void;
 	onEditButtonClick: (row: any) => void;
+	viewModalState: { open: boolean; todo: IToDos | null };
+	onCloseModal: () => void;
 	toDosList: IToDos[];
 	schema: ISchema<any>;
 	loading: boolean;
@@ -46,8 +48,13 @@ const ToDosListController = () => {
 	const toDosSchReduzido = { description, status };
 	const navigate = useNavigate();
 	const sysLayoutContext = useContext<IAppLayoutContext>(AppLayoutContext);
-
 	const { sortProperties, filter } = config;
+
+	const [viewModalState, setViewModalState] = useState<{ open: boolean; todo: IToDos | null }>({
+		open: false,
+		todo: null
+	});
+
 	const sort = {
 		[sortProperties.field]: sortProperties.sortAscending ? 1 : -1
 	};
@@ -64,12 +71,13 @@ const ToDosListController = () => {
 		};
 	}, [config]);
 
-	const onViewButtonClick = useCallback(
-		(row: any) => {
-			navigate('/toDos/view/' + row._id);
-		},
-		[navigate]
-	);
+	const onViewButtonClick = useCallback((row: any) => {
+		setViewModalState({ open: true, todo: row });
+	}, []);
+
+	const onCloseModal = useCallback(() => {
+		setViewModalState({ open: false, todo: null });
+	}, []);
 
 	const onEditButtonClick = useCallback(
 		(row: any) => {
@@ -162,6 +170,8 @@ const ToDosListController = () => {
 			onToggleStatusClick,
 			onViewButtonClick,
 			onEditButtonClick,
+			viewModalState,
+			onCloseModal,
 			toDosList: toDos,
 			schema: toDosSchReduzido,
 			loading,
@@ -175,7 +185,9 @@ const ToDosListController = () => {
 			onToggleStatusClick,
 			onChangeTextField,
 			onViewButtonClick,
-			onEditButtonClick
+			onEditButtonClick,
+			viewModalState,
+			onCloseModal
 		]
 	);
 

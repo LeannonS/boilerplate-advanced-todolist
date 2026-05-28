@@ -8,6 +8,7 @@ interface IToDosListStyles {
 	Container: ElementType<BoxProps>;
 	LoadingContainer: ElementType<BoxProps>;
 	SearchContainer: ElementType<BoxProps>;
+	ModalDetailsContainer: ElementType<BoxProps>;
 }
 
 const ToDosListStyles: IToDosListStyles = {
@@ -42,6 +43,11 @@ const ToDosListStyles: IToDosListStyles = {
 		[theme.breakpoints.down('sm')]: {
 			flexDirection: 'column'
 		}
+	})),
+	ModalDetailsContainer: styled(Box)(() => ({
+		display: 'flex',
+		flexDirection: 'column',
+		gap: '16px'
 	}))
 };
 

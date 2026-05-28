@@ -2,6 +2,11 @@ import React, { useContext } from 'react';
 import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
+import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import DialogActions from '@mui/material/DialogActions';
 import { SysFab } from '/imports/ui/components/sysFab/sysFab';
 import { ToDosListControllerContext } from './toDosListController';
 import { useNavigate } from 'react-router-dom';
@@ -14,7 +19,7 @@ const ToDosListView = () => {
 	const controller = useContext(ToDosListControllerContext);
 	const navigate = useNavigate();
 
-	const { Container, LoadingContainer, SearchContainer } = ToDosListStyles;
+	const { Container, LoadingContainer, SearchContainer, ModalDetailsContainer } = ToDosListStyles;
 
 	return (
 		<Container>
@@ -61,6 +66,33 @@ const ToDosListView = () => {
 				fixed={true}
 				onClick={controller.onAddButtonClick}
 			/>
+
+			<Dialog open={controller.viewModalState.open} onClose={controller.onCloseModal} fullWidth maxWidth="sm">
+				<DialogTitle>Detalhes da Tarefa</DialogTitle>
+				<DialogContent dividers>
+					{controller.viewModalState.todo && (
+						<ModalDetailsContainer>
+							<Typography variant="body1">
+								<strong>Descrição:</strong> {controller.viewModalState.todo.description}
+							</Typography>
+							<Typography variant="body1">
+								<strong>Situação:</strong> {controller.viewModalState.todo.status}
+							</Typography>
+							<Typography variant="body1">
+								<strong>Criada por:</strong> {controller.viewModalState.todo.createdByName || 'Desconhecido'}
+							</Typography>
+							<Typography variant="body1">
+								<strong>Privacidade:</strong> {controller.viewModalState.todo.isPersonal ? 'Tarefa Pessoal' : 'Pública'}
+							</Typography>
+						</ModalDetailsContainer>
+					)}
+				</DialogContent>
+				<DialogActions>
+					<Button onClick={controller.onCloseModal} color="primary" variant="contained">
+						Fechar
+					</Button>
+				</DialogActions>
+			</Dialog>
 		</Container>
 	);
 };
