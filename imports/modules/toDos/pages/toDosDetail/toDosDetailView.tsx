@@ -21,8 +21,6 @@ const ToDosDetailView = () => {
 	const { state } = useContext(ToDosModuleContext);
 	const navigate = useNavigate();
 
-	const isView = state === 'view';
-	const isEdit = state === 'edit';
 	const isCreate = state === 'create';
 
 	const { Container, Body, Header, Footer, FormColumn, LoadingContainer } = ToDosDetailStyles;
@@ -39,17 +37,12 @@ const ToDosDetailView = () => {
 	return (
 		<Container>
 			<Header>
-				{isView && (
-					<IconButton onClick={() => navigate('/toDos')}>
-						<SysIcon name={'arrowBack'} />
-					</IconButton>
-				)}
 				<Typography variant="h5" sx={{ flexGrow: 1 }}>
-					{isCreate ? 'Adicionar tarefa' : isEdit ? 'Editar tarefa' : 'Detalhes da tarefa'}
+					{isCreate ? 'Adicionar tarefa' : 'Editar tarefa'}
 				</Typography>
-				<IconButton
-					onClick={!isView ? () => navigate('/toDos') : () => navigate(`/toDos/edit/${controller.todoDoc?._id}`)}>
-					{!isView ? <SysIcon name={'close'} /> : <SysIcon name={'edit'} />}
+
+				<IconButton onClick={() => navigate('/toDos')}>
+					<SysIcon name={'close'} />
 				</IconButton>
 			</Header>
 
@@ -68,11 +61,9 @@ const ToDosDetailView = () => {
 				</Body>
 
 				<Footer>
-					{!isView && (
-						<Button variant="outlined" startIcon={<SysIcon name={'close'} />} onClick={() => navigate('/toDos')}>
-							Cancelar
-						</Button>
-					)}
+					<Button variant="outlined" startIcon={<SysIcon name={'close'} />} onClick={() => navigate('/toDos')}>
+						Cancelar
+					</Button>
 					<SysFormButton>Salvar</SysFormButton>
 				</Footer>
 			</SysForm>

@@ -6,7 +6,7 @@ import ToDosListController from './pages/toDosList/toDosListController';
 import ToDosDetailController from './pages/toDosDetail/toDosDetailController';
 
 export interface IToDosModuleContext {
-	state?: 'create' | 'view' | 'edit';
+	state?: 'create' | 'edit';
 	id?: string;
 }
 
@@ -17,7 +17,7 @@ const ToDosContainer: React.FC<IDefaultContainerProps> = (props) => {
 	const state = screenState ?? props.screenState;
 	const id = todoId ?? props.id;
 
-	const validState = ['view', 'edit', 'create'];
+	const validState = ['edit', 'create'];
 	const isValidState = hasValue(state) && validState.includes(state!);
 
 	const renderPage = useCallback(() => {
@@ -26,7 +26,7 @@ const ToDosContainer: React.FC<IDefaultContainerProps> = (props) => {
 	}, [isValidState]);
 
 	const providerValue = {
-		state: !isValidState ? undefined : (state as 'create' | 'view' | 'edit' | undefined),
+		state: !isValidState ? undefined : (state as 'create' | 'edit' | undefined),
 		id
 	};
 
