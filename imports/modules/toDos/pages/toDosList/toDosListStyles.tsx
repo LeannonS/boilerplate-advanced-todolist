@@ -9,6 +9,8 @@ interface IToDosListStyles {
 	LoadingContainer: ElementType<BoxProps>;
 	SearchContainer: ElementType<BoxProps>;
 	ModalDetailsContainer: ElementType<BoxProps>;
+	TableWrapper: ElementType<BoxProps>;
+	PaginationWrapper: ElementType<BoxProps>;
 }
 
 const ToDosListStyles: IToDosListStyles = {
@@ -48,6 +50,19 @@ const ToDosListStyles: IToDosListStyles = {
 		display: 'flex',
 		flexDirection: 'column',
 		gap: '16px'
+	})),
+	TableWrapper: styled(Box)(() => ({
+		width: '100%',
+		display: 'flex',
+		flexDirection: 'column',
+		alignItems: 'center',
+		'& .MuiTablePagination-root': {
+			display: 'none'
+		}
+	})),
+	PaginationWrapper: styled(Box)(({ theme }) => ({
+		marginTop: theme.spacing(3),
+		marginBottom: theme.spacing(2)
 	}))
 };
 

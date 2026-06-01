@@ -8,7 +8,7 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
 
 		const self = this;
 
-		this.addPublication('toDosList', async (filter = {}) => {
+		this.addPublication('toDosList', async (filter = {}, options = {}) => {
 			const currentUserId = Meteor.userId();
 			const currentUser = currentUserId ? ((await Meteor.users.findOneAsync({ _id: currentUserId })) as any) : null;
 			const currentUsername = currentUser?.username || currentUser?.profile?.name || '';
@@ -23,7 +23,8 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
 			};
 
 			return self.defaultListCollectionPublication(finalFilter, {
-				projection: { description: 1, status: 1, createdBy: 1, createdByName: 1, createdAt: 1, isPersonal: 1 }
+				projection: { description: 1, status: 1, createdBy: 1, createdByName: 1, createdAt: 1, isPersonal: 1 },
+				...options
 			});
 		});
 

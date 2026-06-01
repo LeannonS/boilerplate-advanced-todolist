@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useContext, useState } from 'react';
+import React, { useCallback, useMemo, useContext, useState, useEffect } from 'react';
 import ToDosListView from './toDosListView';
 import { nanoid } from 'nanoid';
 import { useNavigate } from 'react-router-dom';
@@ -28,10 +28,14 @@ interface IToDosListControllerContext {
 	onEditButtonClick: (row: any) => void;
 	viewModalState: { open: boolean; todo: IToDos | null };
 	onCloseModal: () => void;
-	toDosList: IToDos[];
+	toDosList: any[];
 	schema: ISchema<any>;
 	loading: boolean;
 	onChangeTextField: (event: React.ChangeEvent<HTMLInputElement>) => void;
+	page: number;
+	limit: number;
+	total: number;
+	onChangePage: (event: React.ChangeEvent<unknown>, value: number) => void;
 }
 
 export const ToDosListControllerContext = React.createContext<IToDosListControllerContext>(
@@ -49,6 +53,9 @@ const ToDosListController = () => {
 	const [config, setConfig] = React.useState<IInitialConfig>(initialConfig);
 	const navigate = useNavigate();
 	const sysLayoutContext = useContext<IAppLayoutContext>(AppLayoutContext);
+	const [page, setPage] = useState<number>(1);
+	const [isTransitioning, setIsTransitioning] = useState<boolean>(false);
+	const limit = 4;
 	const { sortProperties, filter } = config;
 	const { description } = toDosApi.getSchema();
 
@@ -65,21 +72,26 @@ const ToDosListController = () => {
 		todo: null
 	});
 
-	const sort = {
-		[sortProperties.field]: sortProperties.sortAscending ? 1 : -1
-	};
+	const sort = { [sortProperties.field]: sortProperties.sortAscending ? 1 : -1 };
 
-	const { loading, toDos } = useTracker(() => {
-		const subHandle = toDosApi.subscribe('toDosList', filter, {
-			sort
-		});
-		const toDos = subHandle?.ready() ? toDosApi.find(filter, { sort }).fetch() : [];
+	const { loading, toDos, total } = useTracker(() => {
+		const skip = (page - 1) * limit;
+		const options = { sort, skip, limit };
+		const subHandle = toDosApi.subscribe('toDosList', filter, options);
+		const toDos = subHandle?.ready() ? toDosApi.find(filter, { sort, limit }).fetch() : [];
+
 		return {
 			toDos,
 			loading: !!subHandle && !subHandle.ready(),
-			total: subHandle ? subHandle.total : toDos.length
+			total: subHandle ? subHandle.total : 0
 		};
-	}, [config]);
+	}, [config, page]);
+
+	useEffect(() => {
+		if (!loading) {
+			setIsTransitioning(false);
+		}
+	}, [loading]);
 
 	const toDosTratados = useMemo(() => {
 		return toDos.map((todo) => {
@@ -107,6 +119,28 @@ const ToDosListController = () => {
 		setViewModalState({ open: false, todo: null });
 	}, []);
 
+	const onChangePage = useCallback(
+		(event: React.ChangeEvent<unknown>, value: number) => {
+			if (value !== page) {
+				setIsTransitioning(true);
+				setPage(value);
+			}
+		},
+		[page]
+	);
+
+	const onChangeTextField = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+		const { value } = event.target;
+		const delayedSearch = setTimeout(() => {
+			setPage(1);
+			setConfig((prev) => ({
+				...prev,
+				filter: { ...prev.filter, description: { $regex: value.trim(), $options: 'i' } }
+			}));
+		}, 1000);
+		return () => clearTimeout(delayedSearch);
+	}, []);
+
 	const onEditButtonClick = useCallback(
 		(row: any) => {
 			const user = Meteor.user() as any;
@@ -131,17 +165,6 @@ const ToDosListController = () => {
 
 	const onDeleteButtonClick = useCallback(
 		(row: any) => {
-			const user = Meteor.user() as any;
-			const currentUsername = user?.username || user?.profile?.name || '';
-
-			if (row.createdByName && row.createdByName !== currentUsername) {
-				sysLayoutContext.showNotification({
-					message: 'Acesso negado: Você não pode excluir uma tarefa de outro usuário!',
-					type: 'error'
-				});
-				return;
-			}
-
 			DeleteDialog({
 				showDialog: sysLayoutContext.showDialog,
 				closeDialog: sysLayoutContext.closeDialog,
@@ -150,63 +173,21 @@ const ToDosListController = () => {
 				onDeleteConfirm: () => {
 					toDosApi.remove(row, (err: any, res: any) => {
 						if (err) {
-							sysLayoutContext.showNotification({
-								message: err.reason || 'Erro ao excluir tarefa!',
-								type: 'error'
-							});
+							sysLayoutContext.showNotification({ message: err.reason || 'Erro ao excluir!', type: 'error' });
 						} else {
-							sysLayoutContext.showNotification({
-								message: res?.message || 'Tarefa excluída com sucesso!',
-								type: 'success'
-							});
+							if (toDos.length === 1 && page > 1) setPage(page - 1);
+							sysLayoutContext.showNotification({ message: res?.message || 'Excluída!', type: 'success' });
 						}
 					});
 				}
 			});
 		},
-		[sysLayoutContext]
+		[sysLayoutContext, toDos.length, page]
 	);
 
-	const onToggleStatusClick = useCallback(
-		(todo: IToDos) => {
-			const user = Meteor.user() as any;
-			const currentUsername = user?.username || user?.profile?.name || '';
-
-			if (todo.createdByName && todo.createdByName !== currentUsername) {
-				sysLayoutContext.showNotification({
-					message: 'Acesso negado: Somente o criador da tarefa pode alterar o status!',
-					type: 'error'
-				});
-				return;
-			}
-
-			const newStatus = todo.status === 'Concluída' ? 'Não concluída' : 'Concluída';
-			toDosApi.update({ ...todo, status: newStatus }, (err: any, res: any) => {
-				if (err) {
-					sysLayoutContext.showNotification({
-						message: err.reason || 'Erro ao atualizar status da tarefa!',
-						type: 'error'
-					});
-				} else {
-					sysLayoutContext.showNotification({
-						message: res?.message || 'Status atualizado com sucesso!',
-						type: 'success'
-					});
-				}
-			});
-		},
-		[sysLayoutContext]
-	);
-
-	const onChangeTextField = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-		const { value } = event.target;
-		const delayedSearch = setTimeout(() => {
-			setConfig((prev) => ({
-				...prev,
-				filter: { ...prev.filter, description: { $regex: value.trim(), $options: 'i' } }
-			}));
-		}, 1000);
-		return () => clearTimeout(delayedSearch);
+	const onToggleStatusClick = useCallback((todo: IToDos) => {
+		const newStatus = todo.status === 'Concluída' ? 'Não concluída' : 'Concluída';
+		toDosApi.update({ ...todo, status: newStatus });
 	}, []);
 
 	const providerValues: IToDosListControllerContext = useMemo(
@@ -220,12 +201,17 @@ const ToDosListController = () => {
 			onCloseModal,
 			toDosList: toDosTratados,
 			schema: toDosSchReduzido,
-			loading,
-			onChangeTextField
+			loading: loading || isTransitioning,
+			onChangeTextField,
+			page,
+			limit,
+			total,
+			onChangePage
 		}),
 		[
 			toDosTratados,
 			loading,
+			isTransitioning,
 			onAddButtonClick,
 			onDeleteButtonClick,
 			onToggleStatusClick,
@@ -234,7 +220,11 @@ const ToDosListController = () => {
 			onEditButtonClick,
 			viewModalState,
 			onCloseModal,
-			toDosSchReduzido
+			toDosSchReduzido,
+			page,
+			limit,
+			total,
+			onChangePage
 		]
 	);
 	return (

@@ -7,6 +7,7 @@ import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
+import Pagination from '@mui/material/Pagination';
 import { SysFab } from '/imports/ui/components/sysFab/sysFab';
 import { ToDosListControllerContext } from './toDosListController';
 import { useNavigate } from 'react-router-dom';
@@ -19,7 +20,9 @@ const ToDosListView = () => {
 	const controller = useContext(ToDosListControllerContext);
 	const navigate = useNavigate();
 
-	const { Container, LoadingContainer, SearchContainer, ModalDetailsContainer } = ToDosListStyles;
+	const { Container, LoadingContainer, SearchContainer, ModalDetailsContainer, TableWrapper, PaginationWrapper } =
+		ToDosListStyles;
+	const pageCount = Math.ceil(controller.total / controller.limit) || 1;
 
 	return (
 		<Container>
@@ -40,7 +43,7 @@ const ToDosListView = () => {
 					<Typography variant="body1">Aguarde, carregando informações...</Typography>
 				</LoadingContainer>
 			) : (
-				<Box sx={{ width: '100%' }}>
+				<TableWrapper>
 					<ComplexTable
 						data={controller.toDosList}
 						schema={controller.schema}
@@ -56,7 +59,17 @@ const ToDosListView = () => {
 							}
 						]}
 					/>
-				</Box>
+
+					<PaginationWrapper>
+						<Pagination
+							count={pageCount}
+							page={controller.page}
+							onChange={controller.onChangePage}
+							color="primary"
+							shape="rounded"
+						/>
+					</PaginationWrapper>
+				</TableWrapper>
 			)}
 
 			<SysFab
@@ -77,12 +90,6 @@ const ToDosListView = () => {
 							</Typography>
 							<Typography variant="body1">
 								<strong>Situação:</strong> {controller.viewModalState.todo.status}
-							</Typography>
-							<Typography variant="body1">
-								<strong>Criada por:</strong> {controller.viewModalState.todo.createdByName || 'Desconhecido'}
-							</Typography>
-							<Typography variant="body1">
-								<strong>Privacidade:</strong> {controller.viewModalState.todo.isPersonal ? 'Tarefa Pessoal' : 'Pública'}
 							</Typography>
 						</ModalDetailsContainer>
 					)}
