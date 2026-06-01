@@ -61,11 +61,17 @@ const ToDosDetailController = () => {
 					createdAt: new Date()
 				};
 
-				toDosApi.insert(docWithUser, (err: any) => {
+				toDosApi.insert(docWithUser, (err: any, res: any) => {
 					if (err) {
-						sysLayoutContext.showNotification({ message: 'Erro ao cadastrar tarefa!', type: 'error' });
+						sysLayoutContext.showNotification({
+							message: err.reason || 'Erro ao cadastrar tarefa!',
+							type: 'error'
+						});
 					} else {
-						sysLayoutContext.showNotification({ message: 'Tarefa salva com sucesso!', type: 'success' });
+						sysLayoutContext.showNotification({
+							message: res?.message || 'Tarefa salva com sucesso!',
+							type: 'success'
+						});
 						navigate('/toDos');
 					}
 				});
@@ -78,11 +84,17 @@ const ToDosDetailController = () => {
 					return;
 				}
 
-				toDosApi.update(doc, (err: any) => {
+				toDosApi.update(doc, (err: any, res: any) => {
 					if (err) {
-						sysLayoutContext.showNotification({ message: 'Erro ao atualizar tarefa!', type: 'error' });
+						sysLayoutContext.showNotification({
+							message: err.reason || 'Erro ao atualizar tarefa!',
+							type: 'error'
+						});
 					} else {
-						sysLayoutContext.showNotification({ message: 'Tarefa atualizada com sucesso!', type: 'success' });
+						sysLayoutContext.showNotification({
+							message: res?.message || 'Tarefa atualizada com sucesso!',
+							type: 'success'
+						});
 						navigate('/toDos');
 					}
 				});

@@ -9,6 +9,9 @@ import { toDosApi } from '../../api/toDosApi';
 import { Meteor } from 'meteor/meteor';
 import AppLayoutContext, { IAppLayoutContext } from '/imports/app/appLayoutProvider/appLayoutContext';
 import DeleteDialog from '/imports/ui/appComponents/showDialog/custom/deleteDialog/deleteDialog';
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
+import SysIcon from '/imports/ui/components/sysIcon/sysIcon';
 
 interface IInitialConfig {
 	sortProperties: { field: string; sortAscending: boolean };
@@ -44,11 +47,18 @@ const initialConfig = {
 
 const ToDosListController = () => {
 	const [config, setConfig] = React.useState<IInitialConfig>(initialConfig);
-	const { description, status } = toDosApi.getSchema();
-	const toDosSchReduzido = { description, status };
 	const navigate = useNavigate();
 	const sysLayoutContext = useContext<IAppLayoutContext>(AppLayoutContext);
 	const { sortProperties, filter } = config;
+	const { description } = toDosApi.getSchema();
+
+	const toDosSchReduzido = useMemo(
+		() => ({
+			description,
+			situacaoVisual: { type: String, label: 'Situação' }
+		}),
+		[description]
+	);
 
 	const [viewModalState, setViewModalState] = useState<{ open: boolean; todo: IToDos | null }>({
 		open: false,
@@ -70,6 +80,24 @@ const ToDosListController = () => {
 			total: subHandle ? subHandle.total : toDos.length
 		};
 	}, [config]);
+
+	const toDosTratados = useMemo(() => {
+		return toDos.map((todo) => {
+			const isConcluida = todo.status === 'Concluída';
+			return {
+				...todo,
+				situacaoVisual: (
+					<Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+						<SysIcon
+							name={isConcluida ? 'checkCircle' : 'warningAmber'}
+							style={{ color: isConcluida ? '#2e7d32' : '#ed6c02' }}
+						/>
+						<Typography variant="body2">{todo.status}</Typography>
+					</Box>
+				)
+			};
+		});
+	}, [toDos]);
 
 	const onViewButtonClick = useCallback((row: any) => {
 		setViewModalState({ open: true, todo: row });
@@ -120,10 +148,18 @@ const ToDosListController = () => {
 				title: `Excluir Tarefa`,
 				message: `Tem certeza que deseja excluir a tarefa "${row.description}"?`,
 				onDeleteConfirm: () => {
-					toDosApi.remove(row);
-					sysLayoutContext.showNotification({
-						message: 'Tarefa excluída com sucesso!',
-						type: 'success'
+					toDosApi.remove(row, (err: any, res: any) => {
+						if (err) {
+							sysLayoutContext.showNotification({
+								message: err.reason || 'Erro ao excluir tarefa!',
+								type: 'error'
+							});
+						} else {
+							sysLayoutContext.showNotification({
+								message: res?.message || 'Tarefa excluída com sucesso!',
+								type: 'success'
+							});
+						}
 					});
 				}
 			});
@@ -145,8 +181,18 @@ const ToDosListController = () => {
 			}
 
 			const newStatus = todo.status === 'Concluída' ? 'Não concluída' : 'Concluída';
-			toDosApi.update({ ...todo, status: newStatus }, (err) => {
-				if (err) console.error('Erro ao atualizar tarefa:', err);
+			toDosApi.update({ ...todo, status: newStatus }, (err: any, res: any) => {
+				if (err) {
+					sysLayoutContext.showNotification({
+						message: err.reason || 'Erro ao atualizar status da tarefa!',
+						type: 'error'
+					});
+				} else {
+					sysLayoutContext.showNotification({
+						message: res?.message || 'Status atualizado com sucesso!',
+						type: 'success'
+					});
+				}
 			});
 		},
 		[sysLayoutContext]
@@ -172,13 +218,13 @@ const ToDosListController = () => {
 			onEditButtonClick,
 			viewModalState,
 			onCloseModal,
-			toDosList: toDos,
+			toDosList: toDosTratados,
 			schema: toDosSchReduzido,
 			loading,
 			onChangeTextField
 		}),
 		[
-			toDos,
+			toDosTratados,
 			loading,
 			onAddButtonClick,
 			onDeleteButtonClick,
@@ -187,10 +233,10 @@ const ToDosListController = () => {
 			onViewButtonClick,
 			onEditButtonClick,
 			viewModalState,
-			onCloseModal
+			onCloseModal,
+			toDosSchReduzido
 		]
 	);
-
 	return (
 		<ToDosListControllerContext.Provider value={providerValues}>
 			<ToDosListView />
